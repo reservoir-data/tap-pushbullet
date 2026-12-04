@@ -9,7 +9,7 @@
             "type": "python",
             "request": "launch",
             "cwd": "${workspaceFolder}",
-            "program": "tap_pushbullet",
+            "program": "src/tap_pushbullet",
             "args": [
                 "--config",
                 "ENV",

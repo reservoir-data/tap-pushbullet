@@ -23,12 +23,6 @@ jobs:
       pull-requests: read
     with:
       lint-args: -m check
-      runtime-paths: |
-        tap_pushbullet/**
-        tests/**
-        pyproject.toml
-        uv.lock
-        .github/workflows/**
     secrets:
       test-env: |
         TAP_PUSHBULLET_API_KEY=${{ secrets.TAP_PUSHBULLET_API_KEY }}
