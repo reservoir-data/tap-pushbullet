@@ -3,99 +3,32 @@ name: Test tap-pushbullet
 on:
   push:
     branches: [main]
-    paths:
-    - tap_pushbullet/**
-    - tests/**
-    - pyproject.toml
-    - tox.ini
-    - uv.lock
-    - .github/workflows/test.yaml
   pull_request:
-    types: [opened, synchronize, reopened]
-    paths:
-    - tap_pushbullet/**
-    - tests/**
-    - pyproject.toml
-    - tox.ini
-    - uv.lock
-    - .github/workflows/test.yaml
+  merge_group:
   schedule:
   - cron: "0 10 * * *"
   workflow_dispatch:
 
-permissions:
-  contents: read
-
 concurrency:
-  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  FORCE_COLOR: "1"
-  # renovate: datasource=pypi depName=uv
-  UV_VERSION: 0.13.7
-  # renovate: datasource=pypi depName=tox
-  TOX_VERSION: 4.67.7
-  # renovate: datasource=pypi depName=tox-uv
-  TOX_UV_VERSION: 1.37.3
+permissions: {}
 
 jobs:
-  build-package:
-    name: Build & verify package
-    runs-on: ubuntu-24.04
-    outputs:
-      supported-python-versions: ${{ steps.baipp.outputs.supported_python_classifiers_json_array }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: hynek/build-and-inspect-python-package@67230f7b8410ae0052b39c1efc89d89fff43ff10 # v3.0.2
-        id: baipp
-
-  tests:
-    name: Test
-    runs-on: ubuntu-24.04
-    needs: build-package
-    strategy:
-      fail-fast: false
-      max-parallel: 2
-      matrix:
-        python-version: ${{ fromJson(needs.build-package.outputs.supported-python-versions) }}
-
-    steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      with:
-        persist-credentials: false
-    - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-      with:
-        python-version: ${{ matrix.python-version }}
-        version: ${{ env.UV_VERSION }}
-    - name: Run
-      env:
-        TAP_PUSHBULLET_API_KEY: ${{ secrets.TAP_PUSHBULLET_API_KEY }}
-        MATRIX_PYTHON_VERSION: ${{ matrix.python-version }}
-      run: >
-        uvx
-        --with tox-uv=="${TOX_UV_VERSION}"
-        --with tox=="${TOX_VERSION}"
-        tox -e "${MATRIX_PYTHON_VERSION}"
-
-  static:
-    name: Static Analysis
-    runs-on: ubuntu-24.04
-    steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      with:
-        persist-credentials: false
-    - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-      with:
-        version: ${{ env.UV_VERSION }}
-    - name: Install tools
-      run: >
-          uv tool install
-          --managed-python
-          --with tox-uv=="${TOX_UV_VERSION}"
-          --with tox=="${TOX_VERSION}"
-          tox
-    - name: Static Analysis
-      run: tox -m check
+  ci:
+    uses: reservoir-data/actions/.github/workflows/test-python.yml@v0.0.1a2
+    permissions:
+      contents: read
+      pull-requests: read
+    with:
+      lint-args: -m check
+      runtime-paths: |
+        tap_pushbullet/**
+        tests/**
+        pyproject.toml
+        uv.lock
+        .github/workflows/**
+    secrets:
+      test-env: |
+        TAP_PUSHBULLET_API_KEY=${{ secrets.TAP_PUSHBULLET_API_KEY }}
